@@ -42,7 +42,7 @@ func NewJobMonitor(meterName string) *JobMonitor {
 
 func (jm *JobMonitor) observeLastSuccess(_ context.Context, observer metric.Int64Observer) error {
 	jm.lastSuccess.Range(func(key, value any) bool {
-		observer.Observe(value.(int64), metric.WithAttributes(attribute.String("job", key.(string))))
+		observer.Observe(value.(int64), metric.WithAttributes(attribute.String("job_name", key.(string))))
 		return true
 	})
 	return nil
@@ -68,7 +68,7 @@ func (jm *JobMonitor) Wrap(jobName string, fn func() error) func() {
 			outcome = "panic"
 		}
 
-		attrs := metric.WithAttributes(attribute.String("job", jobName), attribute.String("outcome", outcome))
+		attrs := metric.WithAttributes(attribute.String("job_name", jobName), attribute.String("outcome", outcome))
 		jm.runs.Add(context.Background(), 1, attrs)
 		jm.duration.Record(context.Background(), float64(time.Since(start).Milliseconds()), attrs)
 
