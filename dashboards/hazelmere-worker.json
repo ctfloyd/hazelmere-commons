@@ -50,7 +50,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "time() - max(hazelmere_job_last_success_timestamp{job=\"hazelmere-worker\", job_name=\"snapshot_updater\"})",
+          "expr": "time() - max(hazelmere_job_last_success_timestamp{service_name=\"hazelmere-worker\", job_name=\"snapshot_updater\"})",
           "legendFormat": "age"
         }
       ]
@@ -65,7 +65,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, job_name) (rate(hazelmere_job_duration_milliseconds_bucket{job=\"hazelmere-worker\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, job_name) (rate(hazelmere_job_duration_milliseconds_bucket{service_name=\"hazelmere-worker\"}[$__rate_interval])))",
           "legendFormat": "{{job_name}} p95"
         }
       ]
@@ -80,7 +80,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (outcome) (increase(hazelmere_job_runs_total{job=\"hazelmere-worker\"}[1h]))",
+          "expr": "sum by (outcome) (increase(hazelmere_job_runs_total{service_name=\"hazelmere-worker\"}[1h]))",
           "legendFormat": "{{outcome}}"
         }
       ]
@@ -102,7 +102,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "60 * sum by (outcome) (rate(hazelmere_snapshot_attempted_total{job=\"hazelmere-worker\"}[$__rate_interval]))",
+          "expr": "60 * sum by (outcome) (rate(hazelmere_snapshot_attempted_total{service_name=\"hazelmere-worker\"}[$__rate_interval]))",
           "legendFormat": "{{outcome}} / min"
         }
       ]
@@ -117,7 +117,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(hazelmere_snapshot_attempted_total{job=\"hazelmere-worker\", outcome!=\"success\"}[$__rate_interval])) / sum(rate(hazelmere_snapshot_attempted_total{job=\"hazelmere-worker\"}[$__rate_interval]))",
+          "expr": "sum(rate(hazelmere_snapshot_attempted_total{service_name=\"hazelmere-worker\", outcome!=\"success\"}[$__rate_interval])) / sum(rate(hazelmere_snapshot_attempted_total{service_name=\"hazelmere-worker\"}[$__rate_interval]))",
           "legendFormat": "failure ratio"
         }
       ]
@@ -138,7 +138,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, server_address) (rate(hazelmere_http_client_request_duration_milliseconds_bucket{job=\"hazelmere-worker\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, server_address) (rate(hazelmere_http_client_request_duration_milliseconds_bucket{service_name=\"hazelmere-worker\"}[$__rate_interval])))",
           "legendFormat": "{{server_address}}"
         }
       ]
@@ -153,7 +153,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (server_address) (rate(hazelmere_http_client_request_duration_milliseconds_count{job=\"hazelmere-worker\", outcome=\"error\"}[$__rate_interval]))",
+          "expr": "sum by (server_address) (rate(hazelmere_http_client_request_duration_milliseconds_count{service_name=\"hazelmere-worker\", outcome=\"error\"}[$__rate_interval]))",
           "legendFormat": "{{server_address}}"
         }
       ]

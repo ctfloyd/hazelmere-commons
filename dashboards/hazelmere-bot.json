@@ -1,0 +1,183 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Grafana Cloud metrics datasource receiving hazelmere's OTLP export.",
+      "type": "datasource",
+      "pluginId": "prometheus"
+    }
+  ],
+  "title": "hazelmere-bot",
+  "uid": "hazelmere-bot",
+  "description": "hazelmere-bot: the daily digest job and Discord command/message health.",
+  "tags": ["hazelmere", "hazelmere-bot"],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Daily digest job",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "id": 1
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Time since last successful user_update run",
+      "description": "The digest runs once a day at 6am America/Chicago. A value over ~25h means this morning's digest did not post.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 1, "w": 8, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 86400 },
+              { "color": "red", "value": 93600 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(hazelmere_job_last_success_timestamp{service_name=\"hazelmere-bot\", job_name=\"user_update\"})",
+          "legendFormat": "age"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Job duration and outcome",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 8, "y": 1, "w": 16, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(hazelmere_job_duration_milliseconds_bucket{service_name=\"hazelmere-bot\"}[$__rate_interval])))",
+          "legendFormat": "p95 ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Discord messages",
+      "gridPos": { "x": 0, "y": 9, "w": 24, "h": 1 },
+      "id": 4
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Message send rate by outcome",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 10, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (increase(hazelmere_discord_message_sent_total{service_name=\"hazelmere-bot\"}[1d]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Message send failure ratio",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 12, "y": 10, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(hazelmere_discord_message_sent_total{service_name=\"hazelmere-bot\", outcome=\"error\"}[$__rate_interval])) / sum(rate(hazelmere_discord_message_sent_total{service_name=\"hazelmere-bot\"}[$__rate_interval]))",
+          "legendFormat": "failure ratio"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Slash commands",
+      "gridPos": { "x": 0, "y": 18, "w": 24, "h": 1 },
+      "id": 7
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Command latency (p95) by command",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 19, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, command) (rate(hazelmere_discord_command_duration_milliseconds_bucket{service_name=\"hazelmere-bot\"}[$__rate_interval])))",
+          "legendFormat": "{{command}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Command outcome rate",
+      "description": "A nonzero panic rate means a command crashed the handler and was recovered; it should be zero.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 12, "y": 19, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (command, outcome) (increase(hazelmere_discord_command_duration_milliseconds_count{service_name=\"hazelmere-bot\"}[1h]))",
+          "legendFormat": "{{command}} ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Outbound HTTP (hazelmere-api)",
+      "gridPos": { "x": 0, "y": 27, "w": 24, "h": 1 },
+      "id": 10
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Outbound request latency (p95)",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 28, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "ms", "custom": { "drawStyle": "line", "fillOpacity": 5 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, server_address) (rate(hazelmere_http_client_request_duration_milliseconds_bucket{service_name=\"hazelmere-bot\"}[$__rate_interval])))",
+          "legendFormat": "{{server_address}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Outbound error rate",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 12, "y": 28, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "ops", "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (server_address) (rate(hazelmere_http_client_request_duration_milliseconds_count{service_name=\"hazelmere-bot\", outcome=\"error\"}[$__rate_interval]))",
+          "legendFormat": "{{server_address}}"
+        }
+      ]
+    }
+  ]
+}
