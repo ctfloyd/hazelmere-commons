@@ -126,25 +126,38 @@ func (hc *HttpClient) PatchWithHeaders(url string, headers map[string]string, bo
 }
 
 func (hc *HttpClient) doRequest(request *http.Request, response any) error {
+	start := time.Now()
+	statusCode, err := hc.doRequestWithRetries(request, response)
+
+	outcome := "success"
+	if err != nil {
+		outcome = "error"
+	}
+	recordRequest(request, statusCode, outcome, start)
+
+	return err
+}
+
+func (hc *HttpClient) doRequestWithRetries(request *http.Request, response any) (int, error) {
 	attempt := 0
 	for attempt < hc.config.Retries+1 {
 		res, err := hc.client.Do(request)
 		if err != nil {
-			return errors.Join(err, ErrHttpClient)
+			return 0, errors.Join(err, ErrHttpClient)
 		}
 
 		if res.StatusCode >= 200 && res.StatusCode <= 299 {
-			return hc.parseSuccessResponse(res, response)
+			return res.StatusCode, hc.parseSuccessResponse(res, response)
 		}
 
 		if res.StatusCode <= 499 {
-			return hc.handleNonRetryableErrorResponse(res)
+			return res.StatusCode, hc.handleNonRetryableErrorResponse(res)
 		}
 
 		time.Sleep(time.Duration(hc.computeWaitMs(attempt)) * time.Millisecond)
 		attempt += 1
 	}
-	return errors.New("maximum retry attempts exceeded")
+	return 0, errors.New("maximum retry attempts exceeded")
 }
 
 func (hc *HttpClient) parseSuccessResponse(res *http.Response, response any) error {
