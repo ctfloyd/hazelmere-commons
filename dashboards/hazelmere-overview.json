@@ -1,0 +1,194 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Grafana Cloud metrics datasource receiving hazelmere's OTLP export.",
+      "type": "datasource",
+      "pluginId": "prometheus"
+    }
+  ],
+  "title": "hazelmere-overview",
+  "uid": "hazelmere-overview",
+  "description": "Centralized KPI dashboard across hazelmere-api, hazelmere-worker, and hazelmere-bot: is the pipeline alive, is it growing, and is anything erroring.",
+  "tags": ["hazelmere", "overview"],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Is the pipeline alive",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "id": 1
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Hours since last successful hiscore scrape",
+      "description": "hazelmere-worker's hourly snapshot_updater job. Should stay under ~1.25h.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1.25 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - max(hazelmere_job_last_success_timestamp{service_name=\"hazelmere-worker\", job_name=\"snapshot_updater\"})) / 3600",
+          "legendFormat": "hours"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Hours since last daily digest",
+      "description": "hazelmere-bot's daily user_update job. Should stay under ~25h.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 6 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 25 },
+              { "color": "red", "value": 26 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - max(hazelmere_job_last_success_timestamp{service_name=\"hazelmere-bot\", job_name=\"user_update\"})) / 3600",
+          "legendFormat": "hours"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Snapshots ingested / hour",
+      "description": "Snapshots the API has actually persisted, across users and groups.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 12, "y": 1, "w": 6, "h": 6 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "3600 * sum(rate(hazelmere_snapshot_ingested_total[1h]))",
+          "legendFormat": "snapshots/hr"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Tracked users",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 18, "y": 1, "w": 6, "h": 6 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(hazelmere_tracked_entities{kind=\"user\"})",
+          "legendFormat": "tracked users"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Is anything erroring",
+      "gridPos": { "x": 0, "y": 7, "w": 24, "h": 1 },
+      "id": 6
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "hazelmere-api 5xx rate",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_request_duration_seconds_count{service_name=\"hazelmere-api\", http_response_status_code=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_request_duration_seconds_count{service_name=\"hazelmere-api\"}[$__rate_interval]))",
+          "legendFormat": "api 5xx ratio"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "hazelmere-worker snapshot failure ratio",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(hazelmere_snapshot_attempted_total{service_name=\"hazelmere-worker\", outcome!=\"success\"}[$__rate_interval])) / sum(rate(hazelmere_snapshot_attempted_total{service_name=\"hazelmere-worker\"}[$__rate_interval]))",
+          "legendFormat": "worker failure ratio"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "hazelmere-bot Discord send failure ratio",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(hazelmere_discord_message_sent_total{service_name=\"hazelmere-bot\", outcome=\"error\"}[$__rate_interval])) / sum(rate(hazelmere_discord_message_sent_total{service_name=\"hazelmere-bot\"}[$__rate_interval]))",
+          "legendFormat": "bot send failure ratio"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Traffic",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 1 },
+      "id": 10
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "hazelmere-api request rate",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 0, "y": 17, "w": 24, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "drawStyle": "line", "fillOpacity": 10, "stacking": { "mode": "normal" } } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (http_route) (rate(http_server_request_duration_seconds_count{service_name=\"hazelmere-api\"}[$__rate_interval]))",
+          "legendFormat": "{{http_route}}"
+        }
+      ]
+    }
+  ]
+}
