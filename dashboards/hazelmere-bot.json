@@ -31,7 +31,7 @@
       "title": "Time since last successful user_update run",
       "description": "The digest runs once a day at 6am America/Chicago. A value over ~25h means this morning's digest did not post.",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "x": 0, "y": 1, "w": 8, "h": 8 },
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 8 },
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -56,17 +56,47 @@
       ]
     },
     {
+      "id": 13,
+      "type": "stat",
+      "title": "Time since last successful group_update run",
+      "description": "The group digest also runs once a day at 6am America/Chicago, alongside user_update.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 86400 },
+              { "color": "red", "value": 93600 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(hazelmere_job_last_success_timestamp{service_name=\"hazelmere-bot\", job_name=\"group_update\"})",
+          "legendFormat": "age"
+        }
+      ]
+    },
+    {
       "id": 3,
       "type": "timeseries",
       "title": "Job duration and outcome",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "x": 8, "y": 1, "w": 16, "h": 8 },
+      "gridPos": { "x": 12, "y": 1, "w": 12, "h": 8 },
       "fieldConfig": { "defaults": { "unit": "ms", "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, outcome) (rate(hazelmere_job_duration_milliseconds_bucket{service_name=\"hazelmere-bot\"}[$__rate_interval])))",
-          "legendFormat": "p95 ({{outcome}})"
+          "expr": "histogram_quantile(0.95, sum by (le, job_name, outcome) (rate(hazelmere_job_duration_milliseconds_bucket{service_name=\"hazelmere-bot\"}[$__rate_interval])))",
+          "legendFormat": "{{job_name}} p95 ({{outcome}})"
         }
       ]
     },

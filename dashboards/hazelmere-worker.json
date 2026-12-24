@@ -31,7 +31,7 @@
       "title": "Time since last successful snapshot_updater run",
       "description": "The job runs hourly. This should never exceed roughly 1h15m; a larger value means the hourly scrape has stopped succeeding.",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "x": 0, "y": 1, "w": 8, "h": 8 },
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 8 },
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -56,11 +56,41 @@
       ]
     },
     {
+      "id": 14,
+      "type": "stat",
+      "title": "Time since last successful group_snapshot_updater run",
+      "description": "The job runs hourly, offset 30 minutes from snapshot_updater. This should never exceed roughly 1h15m.",
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 4500 },
+              { "color": "red", "value": 7200 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(hazelmere_job_last_success_timestamp{service_name=\"hazelmere-worker\", job_name=\"group_snapshot_updater\"})",
+          "legendFormat": "age"
+        }
+      ]
+    },
+    {
       "id": 3,
       "type": "timeseries",
       "title": "Job duration",
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "gridPos": { "x": 8, "y": 1, "w": 16, "h": 8 },
+      "gridPos": { "x": 12, "y": 1, "w": 12, "h": 8 },
       "fieldConfig": { "defaults": { "unit": "ms", "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
       "targets": [
         {
@@ -80,8 +110,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (outcome) (increase(hazelmere_job_runs_total{service_name=\"hazelmere-worker\"}[1h]))",
-          "legendFormat": "{{outcome}}"
+          "expr": "sum by (job_name, outcome) (increase(hazelmere_job_runs_total{service_name=\"hazelmere-worker\"}[1h]))",
+          "legendFormat": "{{job_name}} ({{outcome}})"
         }
       ]
     },
