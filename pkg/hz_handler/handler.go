@@ -31,7 +31,7 @@ func Error(w http.ResponseWriter, serviceError hz_service_error.ServiceError, me
 }
 
 func ErrorArgs(w http.ResponseWriter, serviceError hz_service_error.ServiceError, message string, args ...any) {
-	ErrorWithResponse(w, convertServiceErrorToResponse(serviceError, fmt.Sprintf(message, args)))
+	ErrorWithResponse(w, convertServiceErrorToResponse(serviceError, fmt.Sprintf(message, args...)))
 }
 
 func Json(w http.ResponseWriter, status int, response any) {
